@@ -1,0 +1,37 @@
+name: Daily AI News Digest
+
+on:
+  schedule:
+    # 7:17 AM PT daily (if your GitHub plan ignores `timezone`, swap to '17 15 * * *' for PST / '17 14 * * *' for PDT)
+    - cron: '17 7 * * *'
+      timezone: 'America/Los_Angeles'
+  workflow_dispatch: # lets you trigger it manually anytime
+
+permissions:
+  contents: write
+
+jobs:
+  fetch-news:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run news collector
+        run: python ai_news_thread.py
+
+      - name: Commit updated digest
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add latest_digest.md seen_ai_news.json digest_*.md
+          git diff --cached --quiet || git commit -m "chore: daily AI dev digest $(date -u +%Y-%m-%d)"
+          git push
